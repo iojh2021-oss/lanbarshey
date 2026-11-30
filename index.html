@@ -23,7 +23,7 @@ button{font:inherit;color:#f5e4c8;background:linear-gradient(145deg,#49301d,#211
 .ab{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.ab button{background:#241810;border-color:#77542f;color:#d9c09a}
 </style></head><body>
 <canvas id="main"></canvas>
-<div id="hud"><div><b class="t">🏭 کارگاه ماشین‌ها</b><div id="hint">یکی از ماشین‌ها را لمس کن؛ هرچه تنظیم کنی همین‌جا زنده اجرا می‌شود.</div></div><button id="qb">⚙</button></div>
+<div id="hud"><div><b class="t">🏭 کارگاه ماشین‌ها</b><div id="hint">ماشینی را لمس کن؛ برای دیدن «حباب شهر» صحنه را به چپ و راست بکش.</div></div><button id="qb">⚙</button></div>
 <div id="lbs"></div>
 <div id="sheet"><div class="hd"><b id="ttl"></b><button id="pp"></button><button id="x">✕</button></div><div class="scw"><div id="scr"><div id="mini"></div><div id="st"></div></div></div><div id="ctl"></div></div>
 <script>
@@ -40,7 +40,7 @@ mb:{comb:.5,spd:1,on:0,pos:0,wind:1,roll:0,lid:105,hit:[0,0,0,0,0,0,0]},
 cam:{shutter:180,gate:.4,stock:0,on:0,spin:0,fr:[],fi:0,cnt:0,ft:0,live:null,fps:16},
 pj:{lamp:1,lens:.35,loop:.6,sync:.2,tilt:.4,on:0,t:0,spin:0},
 dn:{t:0,rate:0},run:0};
-const INST={tw:[],sew:[],mb:[],cam:[],pj:[]};
+const INST={tw:[],sew:[],mb:[],cam:[],pj:[],dome:[]};
 const mbNotes=()=>S.mb.roll==1?R1:S.mb.roll==2?R2:S.tape.filter(t=>t.ok).map(t=>t.p);
 /* ---- audio ---- */
 let AC;const au=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}return AC};
@@ -105,9 +105,9 @@ function curtain(x,flip){const w=1.7,h=4.5,g=new T.PlaneGeometry(w,h,40,1),p=g.a
  const rope=mk(sc,tube([[x+(flip?.9:-.9),1.7,-6.05],[x+(flip?.5:-.5),1.6,-5.9],[x+(flip?.15:-.15),1.8,-6.0]],.025),M.gold);const tas=mk(sc,lathe([[0,0],[.05,.05],[.06,.15],[.03,.22],[0,.24]],12),M.gold,x+(flip?.9:-.9),1.58,-6.05)}
 curtain(-3.7,0);curtain(3.7,1);
 /* ---- plain table ---- */
-const TB=grp(sc),TY=1.0;mk(TB,rbox(5.9,.12,1.5,.04),M.mahog,0,TY-.06,0);mk(TB,rbox(5.92,.025,1.52,.01),M.brass,0,TY-.13,0);
-[[-2.8,-.65],[2.8,-.65],[-2.8,.65],[2.8,.65]].forEach(a=>{mk(TB,lathe([[.09,0],[.06,.1],[.08,.2],[.055,.3],[.05,.8],[.075,.9]],16),M.mahog,a[0],0,a[1]);mk(TB,cyl(.085,.04,16),M.brass,a[0],.12,a[1])});
-mk(TB,rbox(5.5,.08,1.1,.02),M.walnut,0,.3,0);
+const TB=grp(sc),TY=1.0;mk(TB,rbox(9.4,.12,1.5,.04),M.mahog,0,TY-.06,0);mk(TB,rbox(9.42,.025,1.52,.01),M.brass,0,TY-.13,0);
+[[-4.5,-.65],[4.5,-.65],[-4.5,.65],[4.5,.65]].forEach(a=>{mk(TB,lathe([[.09,0],[.06,.1],[.08,.2],[.055,.3],[.05,.8],[.075,.9]],16),M.mahog,a[0],0,a[1]);mk(TB,cyl(.085,.04,16),M.brass,a[0],.12,a[1])});
+mk(TB,rbox(9.0,.08,1.1,.02),M.walnut,0,.3,0);
 /* ---- cameras / quality ---- */
 const QP={low:{pr:.7,sh:0,fps:30,mini:.7},mid:{pr:1,sh:1,fps:45,mini:1},high:{pr:1.6,sh:1,fps:60,mini:1.4}};
 let QM='mid';function setQ(m){QM=m;const q=QP[m];R.setPixelRatio(Math.min(devicePixelRatio,q.pr));R.shadowMap.enabled=!!q.sh;sp.castShadow=!!q.sh;sc.traverse(o=>{if(o.material)o.material.needsUpdate=true});rs();$('qb').textContent='⚙ '+{low:'سبک',mid:'متوسط',high:'بالا'}[m];try{localStorage.setItem('lbq',m)}catch(e){}}
@@ -276,6 +276,79 @@ o.upd=()=>{const p=S.pj;rig.rotation.x=p.tilt*.4;o.lg.position.z=-.38-(p.lens-.5
  o.bulb.material.emissive.setHex(p.lamp?0xffc060:0);o.bulb.material.emissiveIntensity=p.lamp?2.2:0;o.beam.visible=!!p.lamp;o.beam.material.opacity=p.lamp?.045+(p.on||S.cam.on?.015*Math.random():0):0;
  const s=p.spin;o.r1.rotation.z=-s;o.r2.rotation.z=s;o.sp.rotation.x=s*2;if(o.sv!==1){o.sv=1;o.sh.set(200)}o.sh.g.rotation.x=s*2+p.sync*3.14;o.claw.position.y=.22+Math.max(0,Math.sin(s*2))*.03};return o}
 
+/* ===== 6. city dome: glass bubble, white relief model of a city, sun-shaped convex mirror on top, projector on a scaffold ===== */
+const DR=.62,DG=.12,RM=.56,DD=1.05;                      // dome radius, ground height, model radius, scaffold distance
+const CITY=(()=>{const N=6,p=2*RM/N,sw=.05,B=[];let s=11;const r=()=>{s=(s*16807)%2147483647;return(s-1)/2147483646};
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){const cx=-RM+(i+.5)*p,cz=-RM+(j+.5)*p,d=Math.hypot(cx,cz);if(d>RM-.02)continue;const w=p-sw-r()*.02,dd=p-sw-r()*.02,h=.05+r()*.12+(d<.3?r()*.24:0);B.push({x:cx,z:cz,w,d:dd,h})}
+ const lines=[];for(let k=0;k<=N;k++)lines.push(-RM+k*p);return{B,lines,p,sw}})();
+S.dome={on:0,t:0,hp:1.3,pitch:-.1,yaw:.07,tilt:35,curv:.78,relief:.85,cal:0,focus:.74,style:0,lamp:1};
+const vidCv=Object.assign(document.createElement('canvas'),{width:512,height:512}),vx=vidCv.getContext('2d'),vidTex=new T.CanvasTexture(vidCv);vidTex.encoding=T.sRGBEncoding;vidTex.generateMipmaps=true;vidTex.minFilter=T.LinearMipmapLinearFilter;
+/* pre-recorded city "video": cars obey traffic lights, pedestrians walk along sidewalks; looping, deterministic in t */
+const CARS=[],PEOPLE=[];(()=>{let s=5;const r=()=>{s=(s*16807)%2147483647;return(s-1)/2147483646};for(let i=0;i<46;i++)CARS.push({ax:i%2,k:1+Math.floor(r()*5),sd:r()<.5?-1:1,o:r(),v:.1+r()*.07,c:Math.floor(r()*5)});for(let i=0;i<110;i++)PEOPLE.push({ax:i%2,k:1+Math.floor(r()*5),sd:r()<.5?-1:1,o:r(),v:.018+r()*.02,dir:r()<.5?-1:1,c:Math.floor(r()*4)})})();
+const CCOL=['#ff5a4a','#f3d24a','#4aa8ff','#e8e8e8','#7be07b'],PCOL=['#fff','#ffd27a','#9ad0ff','#ff9ac8'];
+function drawCity(t,st){const x=vx,P=512/(2*RM),X=v=>(v+RM)*P,Q=CITY.p,sw=CITY.sw,day=st==1,rain=st==2;
+ x.fillStyle=day?'#4a4b4f':rain?'#10151d':'#0b0c10';x.fillRect(0,0,512,512);
+ CITY.B.forEach(b=>{x.fillStyle=day?'#b8b2a4':rain?'#1f2a38':'#1b1d27';x.fillRect(X(b.x-b.w/2-.012),X(b.z-b.d/2-.012),(b.w+.024)*P,(b.d+.024)*P);x.fillStyle=day?'#d0cabb':rain?'#2b394d':'#262a39';x.fillRect(X(b.x-b.w/2),X(b.z-b.d/2),b.w*P,b.d*P);
+  if(!day){for(let i=0;i<5;i++){const wx=b.x-b.w/2+((i*.37+b.h*7)%1)*b.w*.8,wz=b.z-b.d/2+((i*.61+b.x*9)%1)*b.d*.8;x.fillStyle='rgba(255,210,120,'+(.3+.4*Math.abs(Math.sin(t*.3+i+b.x*20)))+')';x.fillRect(X(wx),X(wz),3,3)}}});
+ const gA=Math.floor(t/7)%2==0;
+ CITY.lines.forEach((l,k)=>{if(k==0||k==6)return;x.strokeStyle=day?'rgba(255,255,255,.35)':'rgba(255,255,255,.18)';x.setLineDash([6,8]);x.beginPath();x.moveTo(X(l),0);x.lineTo(X(l),512);x.moveTo(0,X(l));x.lineTo(512,X(l));x.stroke();x.setLineDash([])});
+ if(rain){x.strokeStyle='rgba(120,160,220,.16)';for(let i=0;i<30;i++){const sx=(i*53+t*30)%512;x.beginPath();x.moveTo(sx,0);x.lineTo(sx+4,512);x.stroke()}}
+ const span=2*RM+.5;
+ CARS.forEach(c=>{const lane=CITY.lines[c.k]+c.sd*(sw*.28);let pos=((c.o*span+t*c.v)%span)-span/2;const stopZ=(c.ax==0?gA:!gA);                          // red for this axis -> hold before the stop line
+  if(!stopZ){for(let kk=1;kk<6;kk++){const ln=CITY.lines[kk]-.05;if(((pos+0)>ln-.09)&&pos<ln){pos=ln-.0}}}
+  const px=c.ax==0?pos:lane,pz=c.ax==0?lane:pos,dx=c.ax==0?1:0;x.save();x.translate(X(px),X(pz));if(c.ax)x.rotate(PI/2);x.fillStyle=day?CCOL[c.c]:'#1c1c22';x.fillRect(-.035*P,-.014*P,.07*P,.028*P);
+  if(!day){x.fillStyle='rgba(255,236,170,.95)';x.fillRect(.026*P,-.012*P,.012*P,.008*P);x.fillRect(.026*P,.004*P,.012*P,.008*P);x.fillStyle='rgba(255,60,40,.9)';x.fillRect(-.04*P,-.012*P,.008*P,.024*P);x.fillStyle='rgba(255,230,160,.22)';x.fillRect(.03*P,-.02*P,.09*P,.04*P)}x.restore()});
+ PEOPLE.forEach(p=>{const lane=CITY.lines[p.k]+p.sd*(sw*.5+.004);let pos=(((p.o*span+t*p.v*p.dir)%span)+span)%span-span/2;const px=p.ax==0?pos:lane,pz=p.ax==0?lane:pos;x.fillStyle=day?'#2a2a30':PCOL[p.c];x.beginPath();x.arc(X(px),X(pz),rain?2.1:1.6,0,7);x.fill();if(rain&&p.c<2){x.fillStyle=['#e24','#fc3'][p.c];x.beginPath();x.arc(X(px),X(pz),3.2,0,7);x.fill()}});
+ CITY.lines.forEach((a,i)=>CITY.lines.forEach((b,j)=>{if(!i||!j||i==6||j==6)return;const g=gA;x.fillStyle=(i+j)%2?(g?'#3f6':'#f44'):(g?'#f44':'#3f6');x.fillRect(X(a)-2,X(b)-2,4,4)}));
+ vidTex.needsUpdate=true}
+/* light model: the sun-mirror acts as a point source; the video is pasted along rays (real projection mapping) */
+function projMat(o){const m=new T.MeshStandardMaterial({color:0x060605,roughness:.95,metalness:0,envMapIntensity:0});o.U={tVid:{value:vidTex},uP:{value:new T.Vector3()},uD:{value:new T.Vector3(0,-1,0)},uC:{value:new T.Vector3()},uCos:{value:.8},uI:{value:0},uCal:{value:0},uRm:{value:RM},uGy:{value:0},uBias:{value:0},uT:{value:0},uWin:{value:1}};
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,o.U);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vW;varying vec3 vWN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 wp=vec4(transformed,1.);vec3 on=objectNormal;\n#ifdef USE_INSTANCING\nwp=instanceMatrix*wp;on=mat3(instanceMatrix)*on;\n#endif\nvW=(modelMatrix*wp).xyz;vWN=normalize(mat3(modelMatrix)*on);');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tVid;uniform vec3 uP,uD,uC;uniform float uCos,uI,uCal,uRm,uGy,uBias,uT,uWin;varying vec3 vW;varying vec3 vWN;float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}')
+  .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n vec3 Lr=vW-uP;float dd=length(Lr);vec3 Ld=Lr/dd;float cs=dot(Ld,uD);float cov=smoothstep(uCos-.05,uCos+.03,cs);float tt=(uGy-uP.y)/min(Ld.y,-.001);vec3 G=uP+Ld*tt;vec2 uvA=(G.xz-uC.xz)/(2.*uRm)+.5;vec2 uvB=(vW.xz-uC.xz)/(2.*uRm)+.5;vec2 uv=mix(uvA,uvB,uCal);float inb=step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);vec3 vid=pow(texture2D(tVid,uv,uBias).rgb,vec3(2.2))*inb;vec3 N=normalize(vWN);float irr=max(0.,dot(N,-Ld));float wall=1.-smoothstep(.3,.6,abs(N.y));\n if(uCal>.5&&wall>.5){vec2 wq=vec2((abs(N.x)>.5?vW.z:vW.x)*90.,vW.y*110.);vec2 cell=floor(wq);float on2=step(.74,hh(cell+floor(uT*.2)));vec3 wc=mix(vec3(1.,.8,.45),vec3(.55,.75,1.),hh(cell.yx));vid=wc*on2*step(.22,fract(wq.x))*step(.22,fract(wq.y))*uWin*.9;irr=max(irr,.4);}\n totalEmissiveRadiance+=vid*(irr*.95+.1)*uI*cov;')};
+ return m}
+const SCM=ST(0x4a4d52,{metalness:.5,roughness:.5,envMapIntensity:.4});
+function mkDOME(main){const g=grp(),o={g,rev:-1,rl:-1},St=S.dome;
+// plinth + glass bubble + brass rim
+mk(g,lathe([[.82,-.02],[.84,.02],[.78,.07],[.7,.1],[.66,.12]],40),M.mahog,0,0,0,'glass');mk(g,new T.TorusGeometry(.67,.022,10,48),M.brass,0,DG,0,'glass').rotation.x=PI/2;
+const dm=mk(g,new T.SphereGeometry(DR,48,24,0,2*PI,0,PI/2),M.glass,0,DG,0,'glass');dm.castShadow=false;dm.renderOrder=3;
+// ground: plaster model of a city; buildings grow with the 'relief' control (0 = flat ground)
+o.mat=projMat(o);mk(g,new T.CylinderGeometry(RM+.03,RM+.03,.012,48),o.mat,0,DG-.006,0,'city');
+const bg=new T.BoxGeometry(1,1,1);bg.translate(0,.5,0);o.bld=new T.InstancedMesh(bg,o.mat,CITY.B.length);o.bld.castShadow=true;o.bld.userData.part='city';g.add(o.bld);
+// sun-shaped convex mirror above the apex, held by brass struts
+const ym=DG+DR+.2;o.ym=ym;o.sun=grp(g,0,ym,0);mk(o.sun,new T.TorusGeometry(.2,.014,8,36),M.gold,0,0,0,'dmirror').rotation.x=PI/2;for(let i=0;i<20;i++){const a=i/20*2*PI,r=mk(o.sun,new T.ConeGeometry(.026,.14,6),M.gold,Math.cos(a)*.29,0,Math.sin(a)*.29,'dmirror');r.rotation.set(0,0,0);r.rotation.z=-PI/2;r.rotation.y=-a;r.position.set(Math.cos(a)*.27,0,Math.sin(a)*.27);r.lookAt(Math.cos(a)*.6,0,Math.sin(a)*.6);r.rotateX(PI/2)}
+const cap=mk(o.sun,new T.SphereGeometry(.4,32,12,0,2*PI,0,.42),new T.MeshStandardMaterial({color:0xffffff,metalness:1,roughness:.02,envMapIntensity:1.6}),0,.4,0,'dmirror');cap.rotation.x=PI;
+for(let k=0;k<3;k++){const a=k/3*2*PI+.5,c=Math.cos(a),s=Math.sin(a);mk(g,tube([[c*.19,ym,s*.19],[c*.45,ym-.1,s*.45],[c*.66,DG+.35,s*.66],[c*.67,DG+.0,s*.67]],.012),M.brass,0,0,0,'dmirror')}
+// scaffold behind the dome; the platform (projector height) slides on four posts
+o.sc=grp(g,0,0,-DD);const post=[[-.16,-.16],[.16,-.16],[-.16,.16],[.16,.16]];post.forEach(p=>mk(o.sc,new T.BoxGeometry(.035,2.5,.035),SCM,p[0],.2,p[1],'scaf'));
+for(let l=0;l<6;l++){const y=-.95+l*.42;[[-.16,.16,-.16,-.16],[.16,.16,.16,-.16]].forEach(a=>{const m=mk(o.sc,new T.BoxGeometry(.012,.012,.32),SCM,a[0],y,0,'scaf');if(a[0]>0||true)m.rotation.set(0,0,0)});mk(o.sc,new T.BoxGeometry(.32,.012,.012),SCM,0,y,-.16,'scaf');mk(o.sc,new T.BoxGeometry(.32,.012,.012),SCM,0,y,.16,'scaf');const d=mk(o.sc,new T.BoxGeometry(.012,.5,.012),SCM,0,y+.21,.16,'scaf');d.rotation.z=.6}
+[-.2,.2].forEach(x=>mk(o.sc,rbox(.08,.03,.5,.01),M.dark,x,-1.0,0,'scaf'));
+o.plat=grp(o.sc,0,1,0);mk(o.plat,rbox(.5,.025,.46,.01),M.brass,0,-.1,0,'scaf');o.head=grp(o.plat,0,0,0);
+mk(o.head,rbox(.3,.2,.4,.04),M.blackLac,0,0,0,'dproj');mk(o.head,rbox(.31,.03,.41,.01),M.brass,0,.1,0,'dproj');for(let i=0;i<4;i++)mk(o.head,rbox(.2,.01,.02,.004),M.dark,0,-.03+i*.03,-.205,'dproj');
+o.lens=grp(o.head,0,0,.2);mk(o.lens,cyl(.075,.16,24),M.blackLac,0,0,.06,'dproj').rotation.x=PI/2;mk(o.lens,cyl(.09,.025,24),M.brass,0,0,.14,'dproj').rotation.x=PI/2;mk(o.lens,cyl(.07,.01,24),new T.MeshStandardMaterial({color:0x9ec9e0,metalness:.9,roughness:.03}),0,0,.16,'dproj').rotation.x=PI/2;
+const bm=new T.MeshBasicMaterial({color:0xfff0d0,transparent:true,opacity:.08,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,toneMapped:false});
+const cg=new T.CylinderGeometry(1,.06,1,28,1,true);cg.translate(0,.5,0);cg.rotateX(PI/2);               // unit cone along +z, radius 1 at the far end
+o.bA=new T.Mesh(cg,bm);o.lens.add(o.bA);o.bA.position.z=.17;o.bB=new T.Mesh(cg,bm.clone());o.bB.frustumCulled=false;g.add(o.bB);
+const _f=new T.Vector3(),_n=new T.Vector3(),_r=new T.Vector3(),_q=new T.Quaternion(),_m=new T.Matrix4(),_p=new T.Vector3(),_ws=new T.Vector3();
+o.upd=(dt,t)=>{
+ // geometry of the light path (all in dome-local units)
+ const hp=St.hp,pt=St.pitch,yw=St.yaw,psi=St.tilt*PI/180;o.plat.position.y=hp;o.head.rotation.set(-pt,yw,0,'YXZ');
+ _f.set(Math.sin(yw)*Math.cos(pt),Math.sin(pt),Math.cos(yw)*Math.cos(pt));
+ const yHit=hp+_f.y/_f.z*DD,zHit=_f.x/_f.z*DD,err=Math.hypot(yHit-ym,zHit),q=Math.max(0,1-(err/.17)*(err/.17));o.q=q;o.err=err;
+ o.sun.quaternion.setFromUnitVectors(_ws.set(0,-1,0),_n.set(0,-Math.cos(psi),-Math.sin(psi)));
+ _n.set(0,-Math.cos(psi),-Math.sin(psi));_r.copy(_f).addScaledVector(_n,-2*_f.dot(_n)).normalize();o.r=_r.clone();                // mirror law  r = f - 2(f.n)n
+ const alpha=(15+St.curv*55)*PI/180,a0=34*PI/180;o.alpha=alpha;o.psiIdeal=Math.atan2(Math.cos(pt)*Math.cos(yw),1+Math.sin(pt))*180/PI;o.pitchIdeal=Math.atan2(ym-hp,DD);
+ const spot=Math.max(.15,Math.min(2.2,Math.pow(a0/alpha,1.3)));
+ // beams (visible light path)
+ o.bA.visible=!!St.lamp;o.bA.scale.set(.17*(1.2/DD),.17*(1.2/DD),1.2);o.bA.material.opacity=St.lamp?.07+(St.on?.02*Math.random():0):0;
+ o.bB.visible=!!St.lamp&&q>.02;_q.setFromUnitVectors(_ws.set(0,0,1),_r);o.bB.quaternion.copy(_q);o.bB.position.set(0,ym-.02,0);const Lc=.95;o.bB.scale.set(Lc*Math.tan(alpha),Lc*Math.tan(alpha),Lc);o.bB.material.opacity=(.03+.06*q)*(St.lamp?1:0);
+ // relief of the model (0 = flat ground)
+ if(o.rl!==St.relief){o.rl=St.relief;CITY.B.forEach((b,i)=>{_m.compose(_p.set(b.x,DG,b.z),_q.identity(),_ws.set(b.w,Math.max(.002,b.h*St.relief*1.6),b.d));o.bld.setMatrixAt(i,_m)});o.bld.instanceMatrix.needsUpdate=true}
+ // uniforms in world space
+ o.g.updateWorldMatrix(true,false);const U=o.U,Wm=o.g.matrixWorld,sc2=Wm.getMaxScaleOnAxis();U.uP.value.set(0,ym-.02,0).applyMatrix4(Wm);U.uD.value.copy(_r).transformDirection(Wm);U.uC.value.set(0,0,0).applyMatrix4(Wm);U.uRm.value=RM*sc2;U.uGy.value=U.uC.value.y+DG*sc2;
+ U.uCos.value=Math.cos(alpha);U.uI.value=St.lamp?q*spot*(St.style==1?1.3:2.4):0;U.uCal.value=St.cal;U.uBias.value=Math.abs(St.focus-.5)*9;U.uT.value=St.t;U.uWin.value=St.style==1?.25:1}
+return o}
+
 /* ===== STAGE: a real-scale human dancer, lit like a film set, rendered off-screen ===== */
 const SW=480,SH=270,SRc=document.createElement('canvas');SRc.width=SW;SRc.height=SH;
 const SR=new T.WebGLRenderer({canvas:SRc,antialias:true,preserveDrawingBuffer:true});SR.setSize(SW,SH,false);SR.outputEncoding=T.sRGBEncoding;SR.toneMapping=T.ACESFilmicToneMapping;SR.toneMappingExposure=1.0;SR.shadowMap.enabled=true;SR.shadowMap.type=T.PCFSoftShadowMap;
@@ -371,10 +444,10 @@ let mAcc=0;function stageTick(dt){const N=Math.max(mbNotes().length,1);S.dn.t=S.
  mAcc+=dt;if(mAcc>(act?.05:.8)){mAcc=0;dancerAt(0,performance.now()/1000);SR.render(ss,fcam);mirrorFrom()}}
 
 /* ===== assembly: machines on the table, projection onto the screen, simulation, UI ===== */
-const MK={tw:mkTW,sew:mkSEW,mb:mkMB,cam:mkCAM,pj:mkPJ},MS=.85,XS={tw:-2.4,sew:-1.3,mb:.25,cam:1.55,pj:2.45},NAME={tw:'✍️ ماشین تحریر',sew:'🧵 چرخ خیاطی',mb:'🎼 جعبه موسیقی',cam:'🎥 دوربین',pj:'📽️ آپارات'},mains=[];
+const MK={tw:mkTW,sew:mkSEW,mb:mkMB,cam:mkCAM,pj:mkPJ,dome:mkDOME},MS=.72,MSC={dome:.95},XS={tw:-3.15,sew:-2.0,mb:-.6,cam:.85,pj:1.7,dome:3.3},NAME={dome:'🏙️ حباب شهر',tw:'✍️ ماشین تحریر',sew:'🧵 چرخ خیاطی',mb:'🎼 جعبه موسیقی',cam:'🎥 دوربین',pj:'📽️ آپارات'},mains=[];
 function make(id,main){const o=MK[id](main);INST[id].push(o);return o}
-const YAW={cam:1.0,pj:Math.atan2(2.45,6.4)};
-for(const id in MK){const o=make(id,1);o.g.position.set(XS[id],1.0,0);o.g.scale.setScalar(MS);if(YAW[id])o.g.rotation.y=YAW[id];o.g.userData.id=id;sc.add(o.g);mains.push(o.g);
+const YAW={cam:1.1,pj:Math.atan2(1.7,6.4)};
+for(const id in MK){const o=make(id,1);o.g.position.set(XS[id],1.0,0);o.g.scale.setScalar(MSC[id]||MS);if(YAW[id])o.g.rotation.y=YAW[id];o.g.userData.id=id;sc.add(o.g);mains.push(o.g);
  const b=document.createElement('button');b.id='lb_'+id;b.textContent=NAME[id];b.onclick=()=>open(id);$('lbs').appendChild(b)}
 /* ---- projection on the screen (clipped to the screen; blur from lens focus; ghosting from shutter phase) ---- */
 const tmp=document.createElement('canvas'),tx=tmp.getContext('2d');
@@ -389,24 +462,26 @@ function drawWall(){const p=S.pj,c=S.cam;wx.fillStyle=p.lamp?'#cfcabc':'#3b3935'
 /* ---- simulation ---- */
 function typeNote(i){if(S.notes.length>=32)return;S.notes.push(i);S.rev++;INST.tw.forEach(o=>o.strike(i));click();ping(i,.4);touch()}
 function pluck(k,L){const p=L[k],al=Math.max(0,1-Math.abs(S.mb.comb)/.6);if(al>.05){ping(p,al,S.mb.comb*50);S.mb.hit[p]=al}}
-let wt=0;function sim(dt){
+let wt=0,dcT=1;function sim(dt){
  const tw=S.tw;if(tw.auto){tw.ai+=dt;if(tw.ai>.4){tw.ai=0;if(S.notes.length>=R1.length){tw.auto=0;touch()}else typeNote(R1[S.notes.length])}}
  const w=S.sew;if(w.on){const L=S.notes.length,pv=w.pos;w.pos=Math.min(L,w.pos+dt*3*w.spd);const ok=Math.abs(w.tens-.5)<(w.fab==1?.12:.22)&&w.len>.2&&w.len<.85;
   for(let k=Math.floor(pv);k<Math.floor(w.pos);k++){S.tape[k]={p:S.notes[k],ok};S.rev++;click(300+S.notes[k]*40)}if(w.pos>=L){w.on=0;touch()}}
  const m=S.mb,L=mbNotes();if(m.on&&L.length){const N=L.length,pv=m.pos;m.pos+=dt*110/60*m.spd*Math.min(1,m.wind*4);m.wind-=dt*.012;if(Math.floor(m.pos)!==Math.floor(pv))pluck(Math.floor(m.pos)%N,L);if(m.pos>=N)m.pos%=N;if(m.wind<=0){m.wind=0;m.on=0;touch()}}
  m.hit=m.hit.map(h=>h*Math.pow(.03,dt));stageTick(dt);
  if(S.pj.on){S.pj.t+=dt;S.pj.spin+=dt*6}
- const any=(tw.auto||w.on||m.on||S.cam.on||S.pj.on)?1:0;S.run+=(any-S.run)*Math.min(1,dt*2);
+ if(S.dome.on)S.dome.t+=dt;dcT+=dt;if((S.dome.on&&dcT>.07)||S.dirty&&dcT>.2){dcT=0;drawCity(S.dome.t,S.dome.style)}
+ const any=(tw.auto||w.on||m.on||S.cam.on||S.pj.on||S.dome.on)?1:0;S.run+=(any-S.run)*Math.min(1,dt*2);
  wt+=dt;if(S.dirty||((S.pj.on||S.cam.on)&&wt>.06)){wt=0;S.dirty=0;drawWall();sl.intensity=S.pj.lamp&&(S.pj.on||S.cam.on)?1.1:S.pj.lamp?.35:0}}
 /* ---- controls ---- */
 const PN={keys:'⌨️ کلیدها',bars:'🔩 میله‌های حروف',platen:'📄 غلتک و کاغذ',ribbon:'🎀 نوار جوهر',needle:'🪡 سوزن',foot:'🦶 پایهٔ پارچه',feed:'⚙️ دندانهٔ پیشران',tension:'🧶 کشش نخ',thread:'🧵 قرقرهٔ نخ',wheel:'🛞 فلایویل',bobbin:'⭕ ماسوره',fabric:'🟫 پارچه',
- comb:'🎼 شانهٔ فلزی',cylinder:'⚙️ سیلندر',gear:'⚙️ چرخ‌دنده',pins:'📍 پین‌ها',spring:'🌀 فنر و کوک',governor:'💨 گاورنر',mirror:'🪞 آینه',automaton:'🩰 بالرین مکانیکی',shutter:'🌀 شاتر',gate:'🎞️ گیت',lens:'🔍 لنز',reels:'⭕ قرقره‌ها',lamp:'💡 لامپ',loop:'➰ حلقهٔ فیلم',body:'🧱 بدنه',claw:'🦾 چنگک'};
-const TT={tw:'ماشین تحریر',sew:'چرخ خیاطی (دوخت نوار نت)',mb:'جعبه موسیقی و آینه',cam:'دوربین فیلمبرداری',pj:'آپارات (پروژکتور)'},MY={tw:.4,sew:.4,mb:.45,cam:2.4,pj:.9},MH={tw:.35,sew:.45,mb:.4,cam:.5,pj:.55},MR={tw:2.1,sew:2.6,mb:2.5,cam:2.2,pj:2.4};
+ comb:'🎼 شانهٔ فلزی',cylinder:'⚙️ سیلندر',gear:'⚙️ چرخ‌دنده',pins:'📍 پین‌ها',spring:'🌀 فنر و کوک',governor:'💨 گاورنر',mirror:'🪞 آینه',automaton:'🩰 بالرین مکانیکی',scaf:'🏗️ داربست',dproj:'📽️ پروژکتور',dmirror:'☀️ آینهٔ خورشید',city:'🏙️ ماکت شهر',dvideo:'🎬 ویدئو',glass:'🫧 حباب شیشه‌ای',ideas:'💡 ایده‌های سه‌بعدی',shutter:'🌀 شاتر',gate:'🎞️ گیت',lens:'🔍 لنز',reels:'⭕ قرقره‌ها',lamp:'💡 لامپ',loop:'➰ حلقهٔ فیلم',body:'🧱 بدنه',claw:'🦾 چنگک'};
+const TT={dome:'حباب شهر (نورپردازی با آینهٔ خورشید)',tw:'ماشین تحریر',sew:'چرخ خیاطی (دوخت نوار نت)',mb:'جعبه موسیقی و آینه',cam:'دوربین فیلمبرداری',pj:'آپارات (پروژکتور)'},MY={dome:.7,tw:.4,sew:.4,mb:.45,cam:2.4,pj:.9},MH={dome:.6,tw:.35,sew:.45,mb:.4,cam:.5,pj:.55},MR={dome:3.8,tw:2.1,sew:2.6,mb:2.5,cam:2.2,pj:2.4};
 const rg=(p,l,min,max,o,k,fmt,h)=>({p,t:'range',l,min,max,step:.01,g:()=>o[k],s:v=>{o[k]=v},fmt,h});
 const sw=(p,l,opts,g,s,h)=>({p,t:'sw',l,opts,g,s,h});
 const PL={tw:['تایپ خودکار',()=>S.tw.auto,()=>{if(S.tw.auto)S.tw.auto=0;else{S.notes=[];S.rev++;S.tw.auto=1;S.tw.ai=.4}}],
  sew:['دوخت',()=>S.sew.on,()=>{const w=S.sew;if(w.on)w.on=0;else if(!S.notes.length)say('اول با ماشین تحریر نت تایپ کن');else{S.tape=[];w.pos=0;w.on=1;S.rev++}}],
  mb:['پخش (رقص بالرین)',()=>S.mb.on,()=>{if(S.mb.on)S.mb.on=0;else if(!mbNotes().length)say('سیلندر خالی است؛ نوار را بدوز یا رول آماده بگذار');else{if(S.mb.wind<.1)S.mb.wind=.1;S.mb.on=1}}],
+ dome:['پخش ویدئوی شهر',()=>S.dome.on,()=>{S.dome.on=S.dome.on?0:1}],
  cam:['فیلمبرداری',()=>S.cam.on,()=>{S.cam.on=S.cam.on?0:1}],pj:['نمایش فیلم',()=>S.pj.on,()=>{S.pj.on=S.pj.on?0:1}]};
 const CT={
 tw:[{p:'keys',t:'keys'},{p:'keys',t:'btn',l:'⌫ پاک‌کردن کاغذ',f(){S.notes=[];S.rev++}},
@@ -429,6 +504,22 @@ mb:[rg('comb','جابه‌جایی شانه',-1,1,S.mb,'comb',v=>(v*1.2).toFixed
  rg('mirror','زاویهٔ درِ آینه‌دار',80,130,S.mb,'lid',v=>v.toFixed(0)+'°','آینه شیشه‌ای مایل است (شبح پپر): صحنهٔ روشنِ پشت جعبه را بازتاب می‌دهد. زاویهٔ حدود ۱۰۵° بهترین دید را می‌دهد.'),
  {p:'mirror',t:'info',l:()=>'درِ جعبه یک آینهٔ واقعی است: بالرین مکانیکیِ روی جعبه را بازتاب می‌دهد؛ دوربین می‌تواند همین صحنه را فیلم بگیرد.'},
  {p:'automaton',t:'info',l:()=>'بالرین یک عروسک کوک‌دار است؛ بادامکِ روی سیلندر حرکتش را تعیین می‌کند: هر دور سیلندر = یک اجرای کامل. اگر فنر تمام شود یا جعبه بایستد، او هم می‌ایستد.'}],
+dome:[rg('scaf','ارتفاع پروژکتور روی داربست',.7,1.6,S.dome,'hp',v=>(v*95|0)+' cm','پلتفرم روی چهار ستون بالا و پایین می‌رود؛ هر بار ارتفاع عوض شود باید دوباره نشانه‌گیری کنی.'),
+ rg('dproj','زاویهٔ عمودی پروژکتور',-.8,.3,S.dome,'pitch',v=>(v*57.3).toFixed(1)+'°','پرتو باید دقیقاً وسط آینهٔ خورشید بخورد. اندازه‌ی لکهٔ نور روی آینه حدود ۳۴ cm است.'),
+ rg('dproj','زاویهٔ افقی پروژکتور',-.3,.3,S.dome,'yaw',v=>(v*57.3).toFixed(1)+'°','انحراف چپ و راست: چند درجه هم نور را از آینه بیرون می‌اندازد.'),
+ rg('dproj','فوکوس لنز',0,1,S.dome,'focus',v=>(35+v*30).toFixed(1)+' mm','لنز را تنظیم کن تا ویدئو روی ماکت تیز شود.'),
+ {p:'dproj',t:'btn',l:()=>S.dome.lamp?'💡 خاموش‌کردن لامپ':'💡 روشن‌کردن لامپ',f(){S.dome.lamp=S.dome.lamp?0:1}},
+ rg('dmirror','کجی آینه',15,80,S.dome,'tilt',v=>v.toFixed(0)+'°','قانون بازتاب: زاویهٔ ورود = زاویهٔ خروج. آینه باید طوری کج شود که نور مستقیم پایین بیاید؛ زاویهٔ مناسب به جهت پروژکتور بستگی دارد.'),
+ rg('dmirror','کوژی آینه',0,1,S.dome,'curv',v=>(15+v*55).toFixed(0)+'° پخش','آینهٔ کوژ نور را مثل خورشید پخش می‌کند. زیاد کوژ → نور از ماکت بیرون می‌ریزد و کم‌نور می‌شود؛ کم کوژ → فقط وسط روشن می‌شود.'),
+ rg('city','ارتفاع ساختمان‌ها (۰ = زمین صاف)',0,1,S.dome,'relief',v=>(v*100|0)+'٪','با زمین صاف، شهر همیشه مثل صفحهٔ سینما دیده می‌شود. فقط وقتی نور روی شکل واقعاً برجسته بنشیند، چشم عمق را حس می‌کند.'),
+ sw('city','کالیبراسیون ماکت',['ویدئوی مسطح','ویدئوی تطبیق‌داده با ماکت'],()=>S.dome.cal,v=>{S.dome.cal=v},'ویدئوی معمولی روی ساختمان‌ها کشیده می‌شود. در «پروژکشن مپینگ» ویدئو برای هر سطح (بام و دیوار) جدا ساخته می‌شود؛ آن‌وقت پنجره‌ها روی دیوارها روشن می‌شوند.'),
+ sw('dvideo','ویدئوی ضبط‌شده',['شب','روز','باران'],()=>S.dome.style,v=>{S.dome.style=v},'ویدئوی از قبل ضبط‌شدهٔ شهر: ماشین‌ها پشت چراغ قرمز می‌ایستند و آدم‌ها کنار خیابان راه می‌روند.'),
+ {p:'glass',t:'info',l:()=>'شیشهٔ شفاف نور را عبور می‌دهد. اگر بخواهی تصویر روی خودِ حباب هم بنشیند، باید داخلش فیلم پخش‌کننده (Rear-projection / فروستد) بچسبانی؛ ولی آن‌وقت ماکت پشتش کم‌دیده می‌شود.'},
+ {p:'ideas',t:'info',l:()=>'۱) ماکت سفید + پروژکشن مپینگ (همین‌جا): واقعی‌ترین و ارزان‌ترین راه برای حس سه‌بعدی.'},
+ {p:'ideas',t:'info',l:()=>'۲) چند لایه پردهٔ توری شفاف در ارتفاع‌های مختلف؛ هر لایه یک عمق از ویدئو (جلو، وسط، پشت) را می‌گیرد و پارالاکس واقعی می‌دهد.'},
+ {p:'ideas',t:'info',l:()=>'۳) چند پروژکتور از زاویه‌های مختلف تا دیوارهٔ ساختمان‌ها هم نور بگیرند، نه فقط بام‌ها.'},
+ {p:'ideas',t:'info',l:()=>'۴) مه سرد (فوگ) یا پردهٔ آب نازک: تصویر در هوا می‌ایستد و از چند جهت دیده می‌شود.'},
+ {p:'ideas',t:'info',l:()=>'۵) پنکهٔ LED چرخان (POV) یا هرم هولوگرام (شبح پپر) برای شیء کوچک وسط حباب.'}],
 cam:[rg('shutter','زاویهٔ شاتر',60,270,S.cam,'shutter',v=>v.toFixed(0)+'°','زمان نوردهی = زاویه ÷ ۳۶۰ ÷ سرعت فریم. زاویهٔ بیشتر → روشن‌تر و محو حرکت بیشتر.'),
  rg('gate','ثبت فریم در گیت',-1,1,S.cam,'gate',v=>(v*2).toFixed(1)+' mm','فریم باید وسط پنجرهٔ گیت باشد، وگرنه نوار سیاه می‌افتد.'),
  sw('reels','نوع فیلم',['سیاه‌وسفید','سپیا','اورتوکروماتیک'],()=>S.cam.stock,v=>{S.cam.stock=v},'قرقرهٔ فیلم را عوض کن؛ حساسیت رنگیِ امولسیون تصویر را تغییر می‌دهد.'),
@@ -441,6 +532,7 @@ pj:[{p:'lamp',t:'btn',l:()=>S.pj.lamp?'💡 خاموش‌کردن لامپ':'�
  rg('body','ارتفاع پایه',0,1,S.pj,'tilt',v=>(v*.4*57.3).toFixed(1)+'°','جلوی دستگاه را بالا ببر تا تصویر وسط پرده بیفتد.'),
  {p:'reels',t:'info',l:()=>'قرقره‌ها فیلمِ ضبط‌شدهٔ دوربین ('+S.cam.cnt+' فریم) را می‌گردانند.'},{p:'claw',t:'info',l:()=>'چنگک فیلم را فریم‌به‌فریم جلو می‌کشد.'}]};
 function diag(id){const p=S.pj,c=S.cam;switch(id){
+ case'dome':{const d=S.dome,o=INST.dome[0];if(!o)return'';return!d.lamp?'لامپ پروژکتور خاموش است.':o.q<.5?'پرتو به آینهٔ خورشید نمی‌خورد؛ زاویهٔ پروژکتور یا ارتفاع را اصلاح کن.':Math.abs(d.tilt-o.psiIdeal)>6?'آینه کج است؛ نور به‌جای پایین، کج می‌افتد (زاویهٔ مناسب حدود '+o.psiIdeal.toFixed(0)+'°).':d.curv>.62?'آینه خیلی کوژ است: نور از ماکت بیرون می‌ریزد و کم‌نور می‌شود.':d.curv<.12?'آینه تقریباً تخت است: فقط وسط ماکت روشن می‌شود.':Math.abs(d.focus-.5)>.12?'تصویر روی ماکت تار است؛ فوکوس را تنظیم کن.':d.relief<.3?'زمین تقریباً صاف است؛ شهر مثل صفحهٔ سینما دیده می‌شود.':!d.cal?'ویدئو برای ماکت کالیبره نیست؛ روی ساختمان‌ها کشیده می‌شود (کالیبراسیون را روشن کن).':!d.on?'همه‌چیز تنظیم است؛ ویدئو را پخش کن.':'شهر سه‌بعدی روشن است.'}
  case'tw':return S.notes.length?S.notes.length+' نت روی کاغذ؛ آمادهٔ دوخت.':'کاغذ خالی است؛ کلید بزن یا ▶.';
  case'sew':return!S.notes.length?'اول با ماشین تحریر نت تایپ کن.':S.tape.some(t=>!t.ok)?'بعضی دوخت‌ها پریده‌اند؛ کشش یا طول دوخت را اصلاح کن.':S.tape.length?S.tape.length+' دوخت سالم روی نوار.':'آمادهٔ دوخت '+S.notes.length+' نت.';
  case'mb':return!mbNotes().length?'سیلندر خالی است؛ نوار بدوز یا رول آماده بگذار.':Math.abs(S.mb.comb)>.35?'شانه جابه‌جا شده؛ زیر پین‌ها ببرش.':S.mb.wind<.1?'فنر تمام شده؛ کوک کن.':'آماده — با چرخش سیلندر، بالرین مکانیکی می‌رقصد و در آینه دیده می‌شود.';
@@ -477,7 +569,7 @@ $('x').onclick=()=>close();
 /* ---- room camera / input ---- */
 const tp=new T.Vector3(),tl=new T.Vector3(),lk=new T.Vector3(0,1.3,-1),pv=new T.Vector3();let vid=null,por=false;cam.position.set(0,2.4,6.6);
 let d0=null;const mcv=$('main');
-mcv.onpointerdown=e=>{d0={x:e.clientX,m:0}};mcv.onpointermove=e=>{if(!d0)return;const dx=e.clientX-d0.x;if(Math.abs(dx)>4){d0.m=1;if(!vid)S.yaw=Math.max(-.7,Math.min(.7,S.yaw-dx*.003));d0.x=e.clientX}};
+mcv.onpointerdown=e=>{d0={x:e.clientX,m:0}};mcv.onpointermove=e=>{if(!d0)return;const dx=e.clientX-d0.x;if(Math.abs(dx)>4){d0.m=1;if(!vid)S.yaw=Math.max(-.95,Math.min(.95,S.yaw-dx*.004));d0.x=e.clientX}};
 mcv.onpointerup=e=>{if(d0&&!d0.m){const v=new T.Vector2(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1),rc=new T.Raycaster();rc.setFromCamera(v,cam);const h=rc.intersectObjects(mains,true)[0];if(h){let o=h.object;while(o&&!o.userData.id)o=o.parent;if(o)open(o.userData.id)}}d0=null};
 function rs(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;por=innerWidth<innerHeight;cam.fov=por?74:55;cam.updateProjectionMatrix();if(S.sel)sz()}addEventListener('resize',rs);
 $('qb').onclick=()=>setQ({low:'mid',mid:'high',high:'low'}[QM]);
@@ -485,9 +577,9 @@ let sv='mid',hasQ=false;try{sv=localStorage.getItem('lbq')||'mid';hasQ=!!localSt
 let last=performance.now(),slow=0,fc=0;
 (function L(n){requestAnimationFrame(L);const dt=Math.min((n-last)/1000,.05);last=n;if(++fc>60&&fc<180){slow+=dt}if(fc==180&&slow/120>.045&&QM!='low'&&!hasQ)setQ('low');
  sim(dt);const t=n/1000;ANIM.forEach(f=>f(t,dt));for(const k in INST)INST[k].forEach(o=>o.upd(dt,t));
- if(vid){const x=XS[vid];tp.set(x*.95,1.9,2.2);tl.set(x,.55,0)}else{tp.set(S.yaw*4,por?2.5:2.2,por?8.4:4.9);tl.set(S.yaw*1.5,por?1.85:1.45,por?-2:-1)}
+ if(vid){const x=XS[vid];tp.set(x*.95,1.9,vid=='dome'?2.9:2.2);tl.set(x,.55,0)}else{tp.set(S.yaw*4,por?2.4:2.2,por?7.6:4.9);tl.set(S.yaw*4,por?1.8:1.45,por?-2:-1)}
  const kk=1-Math.exp(-dt*5);cam.position.lerp(tp,kk);lk.lerp(tl,kk);cam.lookAt(lk);R.render(sc,cam);
- if(!vid)for(const id in XS){pv.set(XS[id],2.1,0).project(cam);const b=$('lb_'+id);b.style.left=(pv.x+1)/2*innerWidth+'px';b.style.top=((1-pv.y)/2*innerHeight+(id=='sew'||id=='cam'?-16:10))+'px'}
+ if(!vid)for(const id in XS){pv.set(XS[id],id=='dome'?1.9:2.0,0).project(cam);const b=$('lb_'+id);b.style.left=(pv.x+1)/2*innerWidth+'px';b.style.top=((1-pv.y)/2*innerHeight+(id=='sew'||id=='cam'?-16:10))+'px'}
  if(S.sel&&mo){const rc=mn.getBoundingClientRect(),r=MR[S.sel];if(rc.width>10&&rc.top<innerHeight){mc.aspect=rc.width/rc.height;mc.updateProjectionMatrix();mc.position.set(Math.sin(my)*Math.cos(mp)*r,MH[S.sel]+Math.sin(mp)*r,Math.cos(my)*Math.cos(mp)*r);mc.lookAt(0,MH[S.sel],0);
   const vy=innerHeight-rc.bottom;R.setViewport(rc.left,vy,rc.width,rc.height);R.setScissor(rc.left,vy,rc.width,rc.height);R.setScissorTest(true);R.render(ms,mc);R.setScissorTest(false);R.setViewport(0,0,innerWidth,innerHeight)}}})(last);
 touch();
